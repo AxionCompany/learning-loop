@@ -1,4 +1,419 @@
 ---
-title: Reduzindo complexidade
-description: O que é coesão e acoplamento?
+title: Reduzindo a Complexidade
+description: O que são Coesão e Acoplamento?
 ---
+
+# O que é Coesão?
+
+Coesão é uma medida de quão relacionadas estão as responsabilidades de um módulo específico. Em outras palavras, avalia se um módulo (seja uma classe, função ou componente) possui um propósito coerente. Um módulo coeso possui um conjunto pequeno e bem definido de responsabilidades, e todas essas responsabilidades estão diretamente relacionadas entre si.
+
+### Baixa coesão
+
+Módulos com baixa coesão executam muitas tarefas diferentes e não relacionadas. Isso resulta em módulos grandes, complexos e difíceis de compreender. Esses módulos acabam se tornando um conjunto de funcionalidades, no qual diferentes partes do código possuem pouca ou nenhuma relação entre si. Considere o exemplo do componente abaixo:
+
+```typescript
+const UserPanel = () => {
+  const [user, setUser] = useState({});
+  const [annualIncome, setAnnualIncome] = useState(0);
+  const [tax, setTax] = useState(0);
+  const [isReportCreated, setIsReportCreated] = useState(false);
+
+  useEffect(() => {
+    api.getUser().then((user) => setUser(user));
+  }, []);
+
+  const updateMail = (newMail) => {
+    api.updateMail(newMail).then(() => {
+      api.getUser().then((user) => setUser(user));
+    });
+  };
+
+  const calculateTax = () => {
+    // ...
+    setTax(calculatedTax);
+  };
+
+  const generateReport = () => {
+    // ...
+    setIsReportCreated(true);
+  };
+
+  return (
+    <div>
+      <h1>User Panel</h1>
+      <p>Nome: {user.name}</p>
+      <p>Email: {user.mail}</p>
+      <input
+        type="email"
+        placeholder="New Mail"
+        onChange={(e) => updateMail(e.target.value)}
+      />
+
+      <h2>Income Tax Calculation</h2>
+      <input
+        type="number"
+        placeholder="Annual Income"
+        onChange={(e) => setAnnualIncome(e.target.value)}
+      />
+      <button onClick={calculateTax}>Calculate</button>
+      {tax > 0 && <p>Tax due: R$ {tax}</p>}
+
+      <h2>Generate Financial Report</h2>
+      <button onClick={generateReport}>Generate Report</button>
+      {generateReport && <p>Report generated successfully!</p>}
+    </div>
+  );
+};
+````
+
+Agora, surge a pergunta: por que esse componente possui baixa coesão? A resposta é simples: o componente UserPanel mistura diversas responsabilidades, incluindo:
+
+- Exibir os dados do usuário, como nome e e-mail.
+- Gerenciar a comunicação direta com a API.
+- Calcular os impostos do usuário.
+- Gerar relatórios financeiros.
+
+Para ilustrar melhor esse conceito com um exemplo de classe, considere a seguinte implementação:
+
+```javascript
+class User {
+  private name: string;
+  private email: string;
+  private password: string;
+
+  constructor(name: string, email: string, password: string) {
+    this.name = name;
+    this.email = email;
+    this.password = senha;
+  }
+
+  public getName(): string {
+    return this.name;
+  }
+
+  public update(newEmail: string): void {
+    this.email = newEmail;
+  }
+
+  public calculateTax(annualIncome: number): number {
+    // ...
+    return taxApplied;
+  }
+
+  public generateReport(): string {
+    // ...
+    return report;
+  }
+}
+```
+
+A presença de baixa coesão nessa classe pode ser explicada pela variedade de responsabilidades que ela possui, como:
+
+- Gerenciar os dados do usuário.
+- Calcular impostos.
+- Gerar relatórios.
+
+### **Alta coesão**
+
+Módulos com alta coesão são considerados ideais. Eles possuem um propósito claro e executam corretamente aquilo pelo qual são responsáveis. Quando um módulo possui alta coesão, é mais provável que seja pequeno, bem definido e fácil de testar.
+
+Um bom exemplo de módulo com alta coesão seria melhorar a coesão da classe User do exemplo anterior, separando suas responsabilidades em diferentes classes:
+
+```javascript
+// Class to manage user data
+class User {
+  // ... (properties and methods related to user)
+}
+
+// Class to calculate taxes
+class TaxCalculator {
+  public calculateTax(annualIncome: number): number {
+    // ...
+  }
+}
+
+// Class to generate reports
+class ReportGenerator {
+  public generateReport(): string {
+    // ...
+  }
+}
+```
+
+Com essa separação, cada classe possui uma única responsabilidade bem definida, tornando o código mais fácil de compreender, testar e manter.
+
+### **Tipos de coesão**
+
+- **Coesão Coincidental (Coincidental Cohesion):** Ocorre quando um módulo agrupa funções ou funcionalidades que não possuem relação entre si.
+  ```javascript
+  // BAD EXAMPLE
+  public class Utility {
+      public saveToFile(data: string) { /*...*/ }
+      public sendEmail(recipient: string, subject: string, body: string) { /*...*/ }
+      public calculateSum (firstNumber: number, secondNumber: number) { /*...*/ }
+  }
+  // GOOD EXAMPLE
+  public class FileUtility {
+      saveTofile(data: string) { /*...*/ }
+      readFromFile(filePath: string) { /*...*/ }
+      deleteFile(filePath: string) { /*...*/ }
+  }
+  ```
+- **Coesão Lógica (Logical Cohesion):** Os elementos dentro do módulo são agrupados logicamente para executar tarefas semelhantes, mas podem não estar diretamente relacionados entre si.
+
+  ```javascript
+  // BAD EXAMPLE
+  public class InputOutput {
+     public readFromFile(filePath: string) { /*...*/ }
+     public writeToFile(data: string) { /*...*/ }
+     public getInputFromUser() { /*...*/ }
+  }
+  // GOOD EXAMPLE
+  public class FileOperations {
+     public readFromFile(filePath: string) { /*...*/ }
+     public writeToFile(data: string) { /*...*/ }
+     public appendToFile(data: string) { /*...*/ }
+  }
+  ```
+- **Coesão Temporal (Temporal Cohesion):** Acontece quando os elementos de um módulo são agrupados porque são executados no mesmo momento, como durante a inicialização ou finalização, mas não representam a mesma responsabilidade.
+
+  ```javascript
+  // BAD EXAMPLE
+  public class Initialization {
+     public loadConfiguration() { /*...*/ }
+     public connectToDataBase() { /*...*/ }
+     public cleanupTempFiles() { /*...*/ }
+  }
+  // GOOD EXAMPLE
+  public class Startup {
+     public loadConfiguration() { /*...*/ }
+     public connectToDatabase() { /*...*/ }
+     public initializeServices() { /*...*/ }
+  }
+  ```
+- **Coesão Procedural (Procedural Cohesion):** Ocorre quando os elementos de um módulo são agrupados porque fazem parte de uma sequência específica de execução.
+
+  ```javascript
+  // BAD EXAMPLE
+  public class TransactionProcessor {
+     public validateTransaction () { /*...*/ }
+     public logTransaction() { /*...*/ }
+     public notifyUser() { /*...*/ }
+  }
+  // GOOD EXAMPLE
+  public class TransactionValidator {
+     public validateAmount() { /*...*/ }
+     public checkFraud() { /*...*/ }
+     public validateUser() { /*...*/ }
+  }
+  ```
+- **Coesão Comunicacional (Communicational Cohesion):** Ocorre quando os elementos de um módulo são agrupados porque trabalham com os mesmos dados de entrada para produzir diferentes tipos de saída.
+
+  ```javascript
+  // BAD EXAMPLE
+  public class ReportGenerator {
+     public generateSalesReport() { /*...*/ }
+     public generateSalesReport() { /*...*/ }
+     public printReport() { /*...*/ }
+  }
+  // GOOD EXAMPLE
+  public class GenerateSalesReport {
+     public generateSalesReport (DateTime startDate, DateTime endDate) { /*...*/ }
+     public getSalesData(DateTime startDate, DateTime endDate) { /*...*/ }
+     public formartSalesReport (string reportData) { /*...*/ }
+  }
+  ```
+- **Coesão Sequencial (Sequential Cohesion):** Acontece quando os elementos de um módulo são agrupados de forma que a saída de um elemento se torna a entrada de outro, formando uma cadeia de processamento.
+
+  ```javascript
+  // BAD EXAMPLE
+  public class DataProcessor {
+     public parseData(rawData: string) { /*...*/ }
+     public saveDataToDatabase(parsedData: string) { /*...*/ }
+     public sendEmailNotification(email: string) { /*...*/ }
+  }
+  // GOOD EXAMPLE
+  public class DataParser {
+     public mapData(rawData: string) { /*...*/ }
+     public transformData(mappedData: string) { /*...*/ }
+     public saveData(transformedData: string) { /*...*/ }
+  }
+  ```
+- **Coesão Funcional (Functional Cohesion):** É o tipo mais forte e desejável de coesão. Ocorre quando todos os elementos de um módulo contribuem para uma única funcionalidade bem definida.
+
+  ```javascript
+  // BAD EXAMPLE
+  public class OrderProcessor {
+     public handleOrder() { /*...*/ }
+     public sendInvoice() { /*...*/ }
+     public updateInventory() { /*...*/ }
+  }
+  // GOOD EXAMPLE
+  public class OrderValidator {
+     public validateOrder(Order order) { /*...*/ }
+  }
+  ```
+
+### **Maneiras de alcançar alta coesão**
+
+- **Princípio da Responsabilidade Única (SRP):** Cada classe ou módulo deve possuir uma única responsabilidade ou propósito claro. Evite adicionar funcionalidades que não estejam relacionadas.
+- **Agrupamento Lógico:** Agrupe métodos e atributos que trabalham com os mesmos dados ou que contribuem diretamente para a mesma funcionalidade.
+- **Modularização:** Divida o sistema em módulos menores e coesos. Cada módulo deve encapsular uma parte específica da lógica de negócio.
+- **Projeto de Classes:** Prefira classes pequenas, com responsabilidades bem definidas, em vez de classes grandes e genéricas.
+- **Refatoração:** Refatore regularmente seu código para melhorar a coesão. Isso pode envolver dividir classes grandes, renomear métodos para torná-los mais claros e mover funcionalidades para os locais adequados.
+
+# **O que é acoplamento?**
+
+Acoplamento mede o quanto os módulos dependem uns dos outros. Um baixo acoplamento indica que os módulos são independentes e podem ser modificados sem afetar os demais. Módulos fortemente acoplados dependem muito uns dos outros, enquanto módulos fracamente acoplados possuem maior independência.
+
+### **Alto acoplamento**
+
+O alto acoplamento torna o código frágil e difícil de modificar. Uma alteração em um módulo pode gerar um efeito cascata em outros módulos, tornando o sistema difícil de manter e evoluir. Além disso, o alto acoplamento dificulta a reutilização dos módulos em outros contextos. Abaixo está um exemplo de componente com alto acoplamento:
+
+```javascript
+ function UserProfile() {
+    const [userData, setUserData] = useState(null);
+    const [isLoading, setIsLoading] = useState(true);
+
+    useEffect(() => {
+      fetch('https://api.example.com/users/123')
+        .then(response => response.json())
+        .then(data => {
+          setUserData(data);
+          setIsLoading(false);
+        })
+        .catch(error => {
+          console.error("Error fetching user data:", error);
+          setIsLoading(false);
+        });
+    }, []);
+
+    if (isLoading) {
+      return <div>Loading user data...</div>;
+    }
+
+    if (!userData) {
+      return <div>Error loading user data.</div>;
+    }
+
+    return (
+      <div>
+        <h1>{userData.name}</h1>
+        <p>Email: {userData.email}</p>
+        <p>Location: {userData.location}</p>
+      </div>
+    );
+}
+```
+
+Motivos do alto acoplamento no exemplo:
+
+- **Conexão direta com a API:** Se a URL da API mudar ou a estrutura dos dados retornados pela API for alterada, será necessário modificar esse componente diretamente.
+- **Lógica de dados incorporada:** A lógica para buscar os dados do usuário está diretamente implementada no componente, utilizando fetch. Isso significa que o componente é responsável por saber como buscar os dados, em vez de simplesmente recebê-los.
+- **Falta de abstração:** Não existe uma camada de abstração entre o componente e a fonte de dados. O componente conhece todos os detalhes da API e como interagir com ela.
+
+### **Baixo acoplamento**
+
+O objetivo é sempre buscar um baixo acoplamento. Isso significa que os módulos devem depender uns dos outros o mínimo possível. Quando os módulos possuem baixo acoplamento, é mais fácil modificar um módulo sem afetar os demais. Entre os benefícios do baixo acoplamento estão:
+
+- **Facilidade de alteração:** Códigos com baixo acoplamento são mais adaptáveis a modificações.
+- **Reutilização:** Módulos com baixo acoplamento são mais fáceis de reutilizar em diferentes contextos.
+- **Testabilidade:** Os testes se tornam mais simples quando os módulos possuem menos dependências entre si.
+
+Retomando o exemplo anterior, o acoplamento do componente poderia ser reduzido da seguinte maneira:
+
+```javascript
+// user-service.ts
+const API_URL = 'https://api.example.com/users/123';
+
+async function getUserData() {
+    try {
+        const response = await fetch(API_URL);
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        return await response.json();
+    } catch (error) {
+        console.error("Error fetching user data:", error);
+        throw error; // Re-throw the error so the component can handle it
+    }
+}
+
+export const UserService = {
+getUserData
+};
+```
+
+```javascript
+// UserProfile.tsx
+import React, { useState, useEffect } from 'react';
+import { UserService } from './user-service';
+
+function UserProfile() {
+    const [userData, setUserData] = useState(null);
+    const [isLoading, setIsLoading] = useState(true);
+    const [error, setError] = useState(null);
+
+    useEffect(() => {
+    UserService.getUserData()
+        .then(data => {
+        setUserData(data);
+        setIsLoading(false);
+        })
+        .catch(error => {
+        setError(error);
+        setIsLoading(false);
+        });
+    }, []);
+
+    if (isLoading) {
+        return <div>Loading user data...</div>;
+    }
+
+    if (error) {
+        return <div>Error loading user data.</div>;
+    }
+
+    if (!userData) {
+        return <div>No user data available.</div>;
+    }
+
+    return (
+    <div>
+        <h1>{userData.name}</h1>
+        <p>Email: {userData.email}</p>
+        <p>Location: {userData.location}</p>
+    </div>
+    );
+}
+
+export default UserProfile;
+```
+
+Nesse exemplo, o componente UserProfile não está mais diretamente acoplado à API. Ele depende do UserService para buscar os dados do usuário. Se a API sofrer alguma alteração, será necessário modificar apenas o UserService, sem precisar alterar o componente UserProfile. Isso torna o código mais flexível, testável e fácil de manter.
+
+### **Estratégias para reduzir o acoplamento**
+
+- **Interfaces:** Utilize interfaces para definir contratos entre módulos. Isso permite que os módulos interajam sem conhecer os detalhes de implementação uns dos outros. As interfaces fornecem uma camada de abstração que reduz o acoplamento.
+- **Princípio da Inversão de Dependência (DIP):** Dependa de abstrações, e não de implementações concretas. Isso permite substituir implementações sem afetar o código que depende delas. O DIP é um dos princípios SOLID e é fundamental para reduzir o acoplamento.
+- **Padrões de Projeto (Design Patterns):** Utilize padrões de projeto como Factory, Strategy e Observer para reduzir o acoplamento. Esses padrões oferecem soluções consolidadas para problemas comuns de projeto e ajudam a desacoplar os módulos.
+
+## **Métricas para calcular Coesão e Acoplamento**
+
+**Métricas de coesão**
+
+- **Lack of Cohesion of Methods (LCOM):** Calculada pelo número de conjuntos de métodos não relacionados dentro de um módulo. Um valor mais alto de LCOM indica menor coesão.
+- **LCOM2:** Calculada pelo número de conjuntos de métodos não relacionados, mas oferece uma medida mais refinada de coesão em comparação com a LCOM.
+- **Tight Class Cohesion (TCC):** Representa a proporção de pares de métodos que acessam os mesmos atributos. Um valor mais alto de TCC indica maior coesão na engenharia de software.
+
+**Métricas de acoplamento**
+
+- **Coupling Between Objects (CBO):** Mede o número de outras classes ou objetos aos quais uma classe está acoplada. Valores mais altos de CBO indicam maior acoplamento e menor capacidade de reutilização.
+- **Response For a Class (RFC):** Mede o número de métodos de uma classe que podem ser executados em resposta a uma mensagem recebida por um objeto dessa classe. Valores mais altos de RFC indicam maior complexidade.
+- **Depth of Inheritance Tree (DIT):** Mede o número de níveis na hierarquia de herança de uma classe. Valores mais altos de DIT indicam uma árvore de herança mais profunda e maior acoplamento.
+
+### **REFERÊNCIAS**
+
+- [Os 7 tipos de coesão que você precisa conhecer para ser o melhor engenheiro de software, com exemplos de código Python](https://bestsoftwareengineer.medium.com/the-7-types-of-cohesion-you-need-to-know-to-be-the-best-software-engineer-with-pythonic-code-e224e2fa36ce?utm_source=chatgpt.com)
+- [Coesão e Acoplamento na Engenharia de Software](https://www.engati.com/glossary/cohesion-and-coupling?utm_source=chatgpt.com)
+- [Acoplamento e Coesão – Engenharia de Software](https://www.geeksforgeeks.org/software-engineering-coupling-and-cohesion/?utm_source=chatgpt.com)
