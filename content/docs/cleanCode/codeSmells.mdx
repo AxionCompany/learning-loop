@@ -1,0 +1,450 @@
+---
+title: Code Smells
+description: O que são code smells, suas categorias clássicas, exemplos práticos em TypeScript e como identificá-los e eliminá-los.
+---
+
+Um código pode compilar e funcionar em produção, mas ainda assim ser difícil de ler, testar ou alterar. Quando um trecho apresenta esse tipo de sintoma estrutural, dizemos que ele tem um **code smell**.
+
+## O que são Code Smells?
+
+O termo foi cunhado por **Kent Beck**, popularizado por **Martin Fowler** (*Refactoring*, 1999; 2ª ed. 2018) e detalhado por **Robert C. Martin** (*Clean Code*, Cap. 17):
+
+- **Não é um bug:** o sistema compila e executa normalmente.
+- **É um sintoma de problema de design:** indica fragilidades na organização ou na clareza da estrutura do código.
+- **É um ponto de atenção:** sinaliza onde vale investigar e refatorar antes que a manutenção se torne cara e arriscada.
+
+---
+
+## Por que evitar?
+
+Segundo Robert C. Martin (*Clean Code*, Cap. 1), passamos muito mais tempo lendo código do que escrevendo — em uma proporção maior que **10 para 1**. Quando *code smells* se acumulam, o impacto aparece rapidamente:
+
+- **Queda de produtividade:** cada nova mudança leva mais tempo e aumenta o risco de efeitos colaterais.
+- **Insegurança para evoluir o sistema:** a equipe evita tocar em trechos confusos e recorre a correções paliativas.
+- **Custo crescente:** eliminar um *smell* cedo é simples; ignorá-lo acumula dívida técnica e encarece futuras alterações.
+
+*Ver também: [Introdução — Código legível e sustentável](/docs/cleanCode/introduction#a-importância-de-um-código-legível-e-sustentável).*
+
+---
+
+## Categorias de Code Smells
+
+Na classificação consolidada pelo [Refactoring.Guru](https://refactoring.guru/pt-br/refactoring/smells) (a partir da obra de Martin Fowler e da taxonomia de Mäntylä), os *code smells* são organizados em cinco grupos principais:
+
+| Categoria | Descrição | Exemplos |
+| :--- | :--- | :--- |
+| ***Bloaters*** | Código que cresce demais ao longo do tempo | *Long Method*, *Large Class*, *Long Parameter List*, *Primitive Obsession*, *Data Clumps* |
+| ***Object-Orientation Abusers*** | Uso inadequado ou incompleto de conceitos de orientação a objetos | *Switch Statements* extensos, *Temporary Field*, *Refused Bequest* |
+| ***Change Preventers*** | Mudanças em um ponto exigem alterações em vários outros | *Divergent Change*, *Shotgun Surgery*, *Parallel Inheritance Hierarchies* |
+| ***Dispensables*** | Elementos desnecessários cuja remoção torna o código mais limpo | *Duplicate Code*, *Dead Code*, comentários excessivos, *Speculative Generality* |
+| ***Couplers*** | Acoplamento excessivo entre classes ou módulos | *Feature Envy*, *Inappropriate Intimacy*, *Message Chains*, *Middle Man* |
+
+Abaixo estão cinco *code smells* frequentes no dia a dia de projetos TypeScript e JavaScript, com seus sintomas e formas diretas de refatoração.
+
+---
+
+### 1. Funções muito grandes (*Long Method* / *Long Function*)
+
+Classificado como ***Bloater***, surge porque costuma ser mais rápido adicionar mais uma condição em uma função existente do que extrair uma nova função (*Clean Code*, Cap. 3 e G30; *Refactoring*, 2ª ed.).
+
+- **Sintomas:** muitas linhas, blocos profundamente aninhados, múltiplos níveis de abstração misturados e comentários dividindo etapas internas.
+- **Como resolver:** aplicar ***Extract Function***, usando nomes claros para que a função principal descreva os passos do processo.
+- **Cuidado:** evite fragmentar funções simples em excesso; quebrar demais sem ganho real de clareza também prejudica a leitura.
+
+**❌ Antes** — mistura regex, tokenização, análise sintática e execução na mesma função:
+
+```typescript
+function parseCode(code: string) {
+  const REGEXES = [
+    /* ... */
+  ];
+  const statements = code.split(' ');
+  const tokens = [];
+
+  REGEXES.forEach((regex) => {
+    statements.forEach((statement) => {
+      // ...
+    });
+  });
+
+  const ast = [];
+  tokens.forEach((token) => {
+    // lex...
+  });
+
+  ast.forEach((node) => {
+    // processa cada nó da árvore
+  });
+}
+```
+
+**✅ Depois** — a função principal expressa o fluxo em alto nível, enquanto os detalhes ficam isolados:
+
+```typescript
+const REGEXES = [
+  /* ... */
+];
+
+function parseCode(code: string) {
+  const tokens = tokenize(code);
+  const syntaxTree = parse(tokens);
+
+  syntaxTree.forEach((node) => {
+    // processa cada nó da árvore
+  });
+}
+
+function tokenize(code: string): Token[] {
+  const statements = code.split(' ');
+  const tokens: Token[] = [];
+
+  REGEXES.forEach((regex) => {
+    statements.forEach((statement) => {
+      tokens.push(/* ... */);
+    });
+  });
+
+  return tokens;
+}
+
+function parse(tokens: Token[]): SyntaxTree {
+  // ...
+}
+```
+
+**Resultado:** `parseCode` mantém o mesmo comportamento em um fluxo direto, enquanto `tokenize` e `parse` podem ser reutilizadas e testadas separadamente.
+
+*Fonte do exemplo: [labs42io/clean-code-typescript](https://github.com/labs42io/clean-code-typescript) (MIT) · Ver também: [Estruturação de Código — Funções](/docs/cleanCode/functionsAndClasses#funções).*
+
+---
+
+### 2. Classes que fazem "tudo" (*Large Class* / *God Object*)
+
+Também classificado como ***Bloater***, ocorre quando uma classe acumula **responsabilidades** demais — o tamanho de uma classe deve ser avaliado pelas responsabilidades que ela possui, não apenas pelo número de linhas (*Clean Code*, Cap. 10).
+
+```text
+❌ Antes:   [ UserSettings (configurações + autenticação) ]
+✅ Depois:  [ UserSettings ] ──▶ [ UserAuth ]
+```
+
+- **Sintomas:** uma única classe mistura regras de negócio, autenticação, persistência e formatação, com baixa coesão e vários motivos para mudar.
+- **Como resolver:** aplicar ***Extract Class***, separando responsabilidades coesas em classes menores (SRP).
+
+**❌ Antes** — `UserSettings` mistura alteração de configurações com verificação de credenciais:
+
+```typescript
+class UserSettings {
+  constructor(private readonly user: User) {}
+
+  changeSettings(settings: Settings) {
+    if (this.verifyCredentials()) {
+      // ...
+    }
+  }
+
+  verifyCredentials() {
+    // ...
+  }
+}
+```
+
+**✅ Depois** — a autenticação é extraída para `UserAuth` e fornecida explicitamente pelo construtor:
+
+```typescript
+class UserAuth {
+  constructor(private readonly user: User) {}
+
+  verifyCredentials() {
+    // ...
+  }
+}
+
+class UserSettings {
+  constructor(
+    private readonly user: User,
+    private readonly auth: UserAuth
+  ) {}
+
+  changeSettings(settings: Settings) {
+    if (this.auth.verifyCredentials()) {
+      // ...
+    }
+  }
+}
+```
+
+**Resultado:** mudanças na autenticação afetam apenas `UserAuth`, sem interferir em `UserSettings`, mantendo ambas as classes pequenas e coesas.
+
+*Fonte do exemplo: [ryanmcdermott/clean-code-javascript](https://github.com/ryanmcdermott/clean-code-javascript) (adaptado para TypeScript, MIT) · Ver também: [Estruturação de Código — Classes](/docs/cleanCode/functionsAndClasses#classes).*
+
+---
+
+### 3. Repetição de código (*Duplicate Code*)
+
+Classificado como ***Dispensable***, representa o código **WET** (*Write Everything Twice*) em oposição ao princípio **DRY** (*Don't Repeat Yourself*), destacado na heurística G5 de *Clean Code*.
+
+- **Sintomas:** a mesma regra de negócio aparece copiada em vários trechos ou arquivos; corrigir um erro exige alterar todas as cópias.
+- **Como resolver:** extrair a lógica comum para funções, módulos ou abstrações polimórficas.
+- **Regra dos Três (*Rule of Three*, Don Roberts / Martin Fowler):** na primeira vez, implemente; na segunda, tolere a repetição com atenção; na terceira, refatore e abstraia. Isso evita abstrações prematuras em trechos que só parecem iguais por coincidência.
+
+**❌ Antes** — lógica de cálculo e renderização duplicada para dois cargos:
+
+```typescript
+function showDeveloperList(developers: Developer[]) {
+  developers.forEach((developer) => {
+    const expectedSalary = developer.calculateExpectedSalary();
+    const experience = developer.getExperience();
+    const githubLink = developer.getGithubLink();
+    const data = {
+      expectedSalary,
+      experience,
+      githubLink,
+    };
+
+    render(data);
+  });
+}
+
+function showManagerList(managers: Manager[]) {
+  managers.forEach((manager) => {
+    const expectedSalary = manager.calculateExpectedSalary();
+    const experience = manager.getExperience();
+    const portfolio = manager.getMBAProjects();
+    const data = {
+      expectedSalary,
+      experience,
+      portfolio,
+    };
+
+    render(data);
+  });
+}
+```
+
+**✅ Depois** — o detalhe específico de cada cargo fica em `getExtraDetails()` e a listagem é unificada preservando o mesmo formato de `data` enviado para `render`:
+
+```typescript
+class Developer {
+  // ...
+  getExtraDetails() {
+    return {
+      githubLink: this.githubLink,
+    };
+  }
+}
+
+class Manager {
+  // ...
+  getExtraDetails() {
+    return {
+      portfolio: this.portfolio,
+    };
+  }
+}
+
+type Employee = Developer | Manager;
+
+function showEmployeeList(employees: Employee[]) {
+  employees.forEach((employee) => {
+    const expectedSalary = employee.calculateExpectedSalary();
+    const experience = employee.getExperience();
+    const data = {
+      expectedSalary,
+      experience,
+      ...employee.getExtraDetails(),
+    };
+
+    render(data);
+  });
+}
+```
+
+**Resultado:** a regra comum fica em um único lugar, o contrato enviado para `render(data)` permanece idêntico e a diferença entre os tipos fica encapsulada em `getExtraDetails()`.
+
+*Fonte do exemplo: [labs42io/clean-code-typescript](https://github.com/labs42io/clean-code-typescript) (MIT, ajustado com spread para preservar o formato de `data`).*
+
+---
+
+### 4. Inveja de recursos (*Feature Envy*)
+
+Classificado como ***Coupler*** (*Refactoring*, 2ª ed.; heurística G14 de *Clean Code*), ocorre quando um método se interessa mais pelos dados e métodos de **outra classe** do que pelos da própria classe onde foi definido.
+
+- **Sintomas:** um método acessa repetidamente propriedades ou *getters* de outro objeto para realizar um cálculo ou regra que claramente pertence àquele objeto.
+- **Como resolver:** aplicar ***Move Function / Move Method***, levando o comportamento para junto dos dados que ele manipula.
+
+**❌ Antes** — `InvoiceService` acessa os dados internos de `Order` para calcular o total com desconto:
+
+```typescript
+class Order {
+  constructor(
+    public readonly items: { price: number; quantity: number }[],
+    public readonly discountRate: number
+  ) {}
+}
+
+class InvoiceService {
+  calculateTotal(order: Order): number {
+    const subtotal = order.items.reduce(
+      (sum, item) => sum + item.price * item.quantity,
+      0
+    );
+    const discount = subtotal * order.discountRate;
+    return subtotal - discount;
+  }
+}
+```
+
+**✅ Depois** — o cálculo vai para `Order`, mantendo os dados encapsulados onde são usados:
+
+```typescript
+class Order {
+  constructor(
+    private readonly items: { price: number; quantity: number }[],
+    private readonly discountRate: number
+  ) {}
+
+  calculateTotal(): number {
+    const subtotal = this.items.reduce(
+      (sum, item) => sum + item.price * item.quantity,
+      0
+    );
+    const discount = subtotal * this.discountRate;
+    return subtotal - discount;
+  }
+}
+
+class InvoiceService {
+  generateSummary(order: Order): string {
+    return `Total: R$ ${order.calculateTotal().toFixed(2)}`;
+  }
+}
+```
+
+**Resultado:** `Order` protege seus próprios dados (`private readonly`), elimina o acoplamento desnecessário e concentra a regra de cálculo em um só lugar.
+
+*Ver também: [Reduzindo complexidade — Coesão e Acoplamento](/docs/cleanCode/cohesionAndCoupling).*
+
+---
+
+### 5. Condicionais extensas por tipo (*Switch Statements* / *Repeated Switches*)
+
+Classificado como ***Object-Orientation Abuser*** (*Refactoring*, 2ª ed.), acontece quando a mesma estrutura `switch` ou cadeia de `if/else` baseada em um tipo aparece repetida em diferentes pontos do código.
+
+- **Sintomas:** sempre que um novo tipo ou modalidade surge, é preciso caçar e atualizar vários `switch` espalhados pelo projeto — o que frequentemente evolui para ***Shotgun Surgery*** (*Change Preventer*).
+- **Como resolver:** aplicar ***Replace Conditional with Polymorphism*** ou agrupar os comportamentos por tipo em um mapa de estratégias.
+
+**❌ Antes** — a mesma ramificação por tipo de envio se repete em funções separadas:
+
+```typescript
+type ShippingType = 'standard' | 'express' | 'pickup';
+
+function calculateShippingCost(type: ShippingType, weightKg: number): number {
+  switch (type) {
+    case 'standard':
+      return 15 + weightKg * 2;
+    case 'express':
+      return 35 + weightKg * 5;
+    case 'pickup':
+      return 0;
+  }
+}
+
+function estimateDeliveryDays(type: ShippingType): number {
+  switch (type) {
+    case 'standard':
+      return 7;
+    case 'express':
+      return 2;
+    case 'pickup':
+      return 0;
+  }
+}
+```
+
+**✅ Depois** — cada modalidade concentra suas próprias regras sob um contrato comum:
+
+```typescript
+type ShippingType = 'standard' | 'express' | 'pickup';
+
+interface ShippingStrategy {
+  calculateCost(weightKg: number): number;
+  estimateDays(): number;
+}
+
+const shippingStrategies: Record<ShippingType, ShippingStrategy> = {
+  standard: {
+    calculateCost: (weightKg) => 15 + weightKg * 2,
+    estimateDays: () => 7,
+  },
+  express: {
+    calculateCost: (weightKg) => 35 + weightKg * 5,
+    estimateDays: () => 2,
+  },
+  pickup: {
+    calculateCost: () => 0,
+    estimateDays: () => 0,
+  },
+};
+
+function getShippingSummary(type: ShippingType, weightKg: number) {
+  const strategy = shippingStrategies[type];
+  return {
+    cost: strategy.calculateCost(weightKg),
+    days: strategy.estimateDays(),
+  };
+}
+```
+
+**Resultado:** adicionar uma nova modalidade de envio exige registrar apenas uma nova entrada em `shippingStrategies`, sem sair alterando múltiplos `switch` espalhados pelo código.
+
+---
+
+### Outros code smells comuns
+
+| Code Smell | Categoria | O que observar | Como resolver |
+| :--- | :--- | :--- | :--- |
+| ***Primitive Obsession*** | *Bloater* | Uso excessivo de `string` ou `number` onde caberia um tipo de domínio | Criar tipos ou objetos de valor (ex.: `Email`, `Money`) |
+| ***Long Parameter List* / *Flag Arguments*** | *Bloater* | Excesso de parâmetros ou booleanos que mudam o comportamento | Agrupar em objeto tipado ou dividir funções ([Funções](/docs/cleanCode/functionsAndClasses#funções)) |
+| ***Data Clumps*** | *Bloater* | Os mesmos grupos de variáveis aparecem sempre juntos (ex.: `startDate`, `endDate`) | Extrair para um objeto ou tipo dedicado (ex.: `DateRange`) |
+| ***Shotgun Surgery*** | *Change Preventer* | Uma pequena mudança exige editar vários arquivos diferentes | Agrupar comportamentos relacionados em um mesmo módulo ou classe |
+| ***Divergent Change*** | *Change Preventer* | Uma mesma classe muda frequentemente por motivos completamente diferentes | Separar responsabilidades com *Extract Class* |
+| ***Dead Code* e comentários excessivos** | *Dispensable* | Código comentado sem uso ou comentários explicando lógica confusa | Remover código morto e tornar o código autoexplicativo ([Comentários](/docs/cleanCode/comments#comentários-que-atrapalham)) |
+| ***Message Chains*** | *Coupler* | Encadeamento longo de chamadas (`a.getB().getC().getD()`) | Aplicar *Hide Delegate* para encapsular a navegação interna |
+| ***Magic Numbers*** | Heurística *Clean Code* (G25) | Valores literais sem contexto no meio da lógica | Extrair para constantes nomeadas ([Nomeação](/docs/cleanCode/naming#variáveis)) |
+
+---
+
+## Como lidar com Code Smells na prática
+
+Reconhecer o *smell* é o primeiro passo; agir sobre ele com critério evita tanto o acúmulo de dívida técnica quanto refatorações desnecessárias:
+
+- **Associe cada smell à sua técnica de refatoração** (*Fowler* / *Thoughtworks*): em vez de reescrever do zero, aplique transformações pequenas e direcionadas (*Extract Function*, *Extract Class*, *Move Method*, *Replace Conditional with Polymorphism*).
+- **Trate os smells de forma incremental:** aplique a **Regra do Escoteiro** (deixe o trecho tocado um pouco mais limpo) e siga **Os Dois Chapéus** (*Refactoring*, 2ª ed.), separando o momento de adicionar funcionalidade do momento de remover *code smells*.
+- **Preserve o comportamento:** refatorar um *smell* não deve alterar o resultado do sistema — apoie-se em [testes automatizados](/docs/cleanCode/automatedTesting) antes de mexer em trechos críticos.
+- **Use o vocabulário em equipe (*"Smell da Semana"* — Fowler, 2006):** dar nome aos *code smells* permite apontá-los de forma objetiva em revisões de código. Escolher um *smell* por semana para observar em conjunto acelera o olhar crítico do time.
+- **Conte com análise estática como apoio:** linters (como regras de complexidade, tamanho de função e quantidade de parâmetros) e ferramentas de análise estática ajudam a sinalizar *Bloaters* e *Dispensables* automaticamente, sem substituir o julgamento de design da equipe.
+
+---
+
+## Checklist rápido de Code Smells
+
+Ao revisar um trecho de código, vale checar:
+
+1. **Funções grandes (*Long Method*):** alguma função está longa demais ou misturando níveis de abstração?
+2. **Classes infladas (*Large Class*):** alguma classe acumula responsabilidades que poderiam viver separadas?
+3. **Duplicação (*Duplicate Code*):** a mesma regra de negócio foi repetida sem necessidade?
+4. **Acoplamento excessivo (*Feature Envy* / *Message Chains*):** algum método manipula mais dados de outra classe do que da própria?
+5. **Condicionais e rigidez (*Switch Statements* / *Shotgun Surgery*):** há `switch`/`if-else` repetidos por tipo ou pequenas mudanças exigindo editar vários arquivos?
+6. **Ruído e primitivos (*Dead Code*, *Magic Numbers*, *Primitive Obsession*):** existem código morto, números mágicos ou tipos primitivos escondendo conceitos do domínio?
+
+---
+
+### Referências
+
+- **MARTIN, Robert C.** *Clean Code: A Handbook of Agile Software Craftsmanship* (Código Limpo). Prentice Hall, 2008. (Capítulos 1, 3, 10 e 17).
+- **FOWLER, Martin.** *Refactoring: Improving the Design of Existing Code*. 1ª ed. Addison-Wesley, 1999; 2ª ed. Addison-Wesley, 2018. (*Rule of Three* — Don Roberts).
+- **FOWLER, Martin.** [Code Smell (Bliki), 2006](https://martinfowler.com/bliki/CodeSmell.html)
+- **REFACTORING.GURU.** [Code Smells](https://refactoring.guru/pt-br/refactoring/smells)
+- **THOUGHTWORKS.** [Mapeamento de code smells para técnicas de refatoração](https://www.thoughtworks.com/pt-br/radar/techniques/mapping-code-smells-to-refactoring-techniques)
+- **LABS42IO.** [clean-code-typescript](https://github.com/labs42io/clean-code-typescript) (MIT)
+- **MCDERMOTT, Ryan.** [clean-code-javascript](https://github.com/ryanmcdermott/clean-code-javascript) (MIT)
