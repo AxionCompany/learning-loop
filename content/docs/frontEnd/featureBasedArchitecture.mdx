@@ -9,283 +9,303 @@ A aplicação é organizada em **features separadas por contexto de negócio**.
 
 A ideia principal é:
 
-```text
-Cada feature representa uma responsabilidade clara do sistema.
-```
+> Cada feature representa uma responsabilidade clara do sistema.
 
-Exemplos:
-- autenticação
-- pedidos
-- pagamento
-- usuário
-- plantio
-- checkout
+**Exemplos de features:**
+- Autenticação
+- Pedidos
+- Pagamento
+- Usuário
+- Plantio
+- Checkout
 
-## Conceito importante
+## 1. Conceitos fundamentais
+
+### 1.1. O que é uma Feature?
+
+Uma feature representa um conjunto de funcionalidades relacionadas a um determinado contexto de negócio.
+
+Uma ideia importante:
 
 > **Uma tela é uma feature, mas nem toda feature é uma tela.**
 
 Isso significa que:
-- algumas features representam páginas completas
-- outras representam apenas partes reutilizáveis do domínio
+- Algumas features representam páginas completas.
+- Outras representam apenas partes reutilizáveis do domínio.
 
-Exemplo:
-- `Checkout` → tela
-- `Payment` → recurso compartilhado entre múltiplas telas
+**Exemplos:**
+- `Checkout` → tela.
+- `Payment` → recurso compartilhado entre múltiplas telas.
 
-Uma feature também pode compartilhar:
-- componentes
-- hooks
-- serviços
-- estados
-- utilitários
+Uma feature também pode compartilhar recursos com outras features da aplicação, como:
+- Componentes.
+- Hooks.
+- Serviços.
+- Estados.
+- Utilitários.
 
-com outras features da aplicação.
-
-## Vantagens da arquitetura por feature
+### 1.2. Vantagens da arquitetura por feature
 
 Organizar a aplicação dessa forma traz vários benefícios:
 
-- arquivos agrupados por domínio
-- **separação clara de responsabilidades**
-- **maior escalabilidade**
-- **menos acoplamento**
-- manutenção simplificada
-- reutilização de código
-- testes mais fáceis
+- **Organização:** arquivos agrupados por domínio.
+- **Separação de responsabilidades:** cada feature possui um contexto bem definido.
+- **Escalabilidade:** facilita o crescimento da aplicação.
+- **Menos acoplamento:** reduz dependências desnecessárias.
+- **Manutenção simplificada:** facilita localizar e modificar funcionalidades.
+- **Reutilização de código:** permite compartilhar recursos entre diferentes partes da aplicação.
+- **Testabilidade:** facilita a criação e manutenção de testes.
 
 A estrutura deixa mais claro:
-- o que pertence ao quê
-- onde cada responsabilidade deve ficar
-- como navegar pelo projeto
+- O que pertence a cada contexto.
+- Onde cada responsabilidade deve ficar.
+- Como navegar pelo projeto.
 
-## Desvantagens
+### 1.3. Desvantagens
 
 A principal dificuldade é entender corretamente:
-- o domínio
-- os limites de cada feature
-- o que realmente pertence a cada contexto
+- O domínio da aplicação.
+- Os limites de cada feature.
+- O que realmente pertence a cada contexto.
 
-Sem isso, a arquitetura pode acabar ficando desorganizada.
+Sem essa definição, a arquitetura pode acabar ficando desorganizada.
 
-## Estrutura de arquivos
+---
 
-### Extensão de arquivos
+# 2. Convenções e nomenclatura
+
+## 2.1. Extensão de arquivos
 
 Utilize:
-- `.tsx` para componentes React
-- `.ts` para demais arquivos
+- `.tsx` para componentes React.
+- `.ts` para os demais arquivos.
 
-Exemplo:
+**Exemplo:**
 
 ```text
 Button.tsx
 userManager.ts
 paymentRepository.ts
-```
+````
 
-## Convenções de nomenclatura
-
-### Features
+## **2.2. Nomenclatura de Features**
 
 Features utilizam `PascalCase`.
 
-```text
+**Exemplos:**
+
+```
 Checkout
 UserProfile
 Planting
 ```
 
-### Managers, Repository e Slice
+## **2.3. Managers, Repository e Slice**
 
 Utilize o nome da feature seguido da responsabilidade.
 
-```text
+**Exemplos:**
+
+```
 CheckoutManager.ts
 CheckoutRepository.ts
 CheckoutSlice.ts
 ```
 
 Isso melhora:
-- organização
-- busca de arquivos
-- previsibilidade
 
-### Tipagens
+- Organização.
+- Busca de arquivos.
+- Previsibilidade.
 
-#### Interfaces
+## **2.4. Convenções de tipagem**
 
-Utilize prefixo `I`.
+### **Interfaces**
 
-```ts
+Utilize o prefixo `I`.
+
+```
 interface ICardProps {}
 ```
 
-#### Types
+### **Types**
 
-Utilize prefixo `T`.
+Utilize o prefixo `T`.
 
-```ts
+```
 type TColors = "primary" | "secondary";
 ```
 
-#### Enums
+### **Enums**
 
-Utilize sufixo `Enum`.
+Utilize o sufixo `Enum`.
 
-```ts
+```
 PaymentStatusEnum
 ```
 
-## Estrutura interna da feature
+# **3. Estrutura interna da Feature**
 
-## `feature/hooks`
+Cada feature pode possuir diferentes diretórios, organizados de acordo com suas responsabilidades.
 
-Responsável por hooks da feature.
+## **3.1.&#x20;**`feature/hooks`
+
+Responsável pelos hooks específicos da feature.
 
 ### `use<FeatureName>State`
 
 Hook criado para encapsular o consumo de estados globais.
 
-Exemplo:
+**Exemplo:**
 
-```text
+```
 useCheckoutState
 ```
 
 O componente **nunca deve consumir diretamente**:
-- Zustand
-- Redux
-- stores globais
+
+- Zustand.
+- Redux.
+- Stores globais.
 
 A responsabilidade do hook é abstrair:
-- seleção de estado
-- ações
-- regras de acesso
+
+- Seleção de estado.
+- Ações.
+- Regras de acesso.
 
 Isso **desacopla o componente da implementação do store**.
 
 ### `useLoad<Anything>`
 
-Hooks responsáveis por chamadas backend utilizando:
-- React Query
-- services
-- managers
+Hooks responsáveis por chamadas ao backend utilizando:
 
-Exemplo:
+- React Query.
+- Services.
+- Managers.
 
-```text
+**Exemplos:**
+
+```
 useLoadOrders
 useLoadTickets
 ```
 
 Isso centraliza:
-- cache
-- loading
-- tratamento de erro
-- sincronização
 
-### Outros custom hooks
+- Cache.
+- Loading.
+- Tratamento de erros.
+- Sincronização.
+
+### **Outros Custom Hooks**
 
 Também podem existir hooks específicos do contexto da feature.
 
-Exemplo:
-- controle de modal
-- paginação
-- formulários
-- permissões
+**Exemplos:**
 
-## `feature/views`
+- Controle de modal.
+- Paginação.
+- Formulários.
+- Permissões.
+
+## **3.2.&#x20;**`feature/views`
 
 Responsável apenas pelos componentes visuais da feature.
 
-```text
+```
 feature/views
 ```
 
-A ideia é manter:
-- renderização
-- composição visual
-- estilização
+A ideia é manter os seguintes aspectos **separados da lógica de negócio**:
 
-**separados da lógica de negócio**.
+- Renderização.
+- Composição visual.
+- Estilização.
 
 ### `views/styles`
 
 Responsável pelos estilos da feature.
 
-Exemplo:
-- Emotion
-- Styled Components
-- CSS Modules
+**Exemplos de soluções:**
 
-## `feature/services`
+- Emotion.
+- Styled Components.
+- CSS Modules.
 
-Camada responsável pela comunicação e regras de integração.
+## **3.3.&#x20;**`feature/services`
 
-## `Manager`
+Camada responsável pela comunicação e pelas regras de integração.
 
-Responsável por intermediar:
-- componentes
-- hooks
-- backend
+### **Manager**
+
+Responsável por intermediar a comunicação entre:
+
+- Componentes.
+- Hooks.
+- Backend.
 
 O **Manager** normalmente:
-- orquestra chamadas
-- trata exceções
-- aplica regras
-- transforma dados
-- utiliza mappers
 
-Exemplo:
+- Orquestra chamadas.
+- Trata exceções.
+- Aplica regras.
+- Transforma dados.
+- Utiliza mappers.
 
-```text
+**Exemplo:**
+
+```
 CheckoutManager.ts
 ```
 
 O componente **nunca deveria conhecer diretamente**:
-- DTOs
-- axios
-- estrutura da API
 
-## `Repository`
+- DTOs.
+- Axios.
+- Estrutura da API.
+
+### **Repository**
 
 Responsável exclusivamente pelas chamadas HTTP.
 
 Normalmente utiliza:
-- axios
-- fetch
-- clients HTTP
 
-Exemplo:
+- Axios.
+- Fetch.
+- Clients HTTP.
 
-```text
+**Exemplo:**
+
+```
 CheckoutRepository.ts
 ```
 
 O **Repository**:
-- busca dados
-- envia dados
-- retorna respostas da API
 
-Sem lógica de negócio.
+- Busca dados.
+- Envia dados.
+- Retorna respostas da API.
 
-## `feature/utils`
+Não deve conter lógica de negócio.
 
-Responsável por recursos auxiliares da feature.
+## **3.4.&#x20;**`feature/utils`
 
-### `mappers`
+Responsável por recursos auxiliares específicos da feature.
+
+### **Mappers**
 
 Funções responsáveis por transformar:
-- DTOs
-- responses
-- payloads
 
-em formatos adequados para a view.
+- DTOs.
+- Responses.
+- Payloads.
 
-Exemplo:
+Em formatos adequados para a View.
 
-```ts
+**Exemplo:**
+
+```
 mapOrderResponseToViewData()
 ```
 
@@ -293,27 +313,39 @@ mapOrderResponseToViewData()
 
 Funções utilitárias específicas da feature.
 
-Exemplo:
+**Exemplo:**
 
-```text
+```
 checkoutUtils.ts
 ```
 
 Essas funções só devem existir se fizerem sentido exclusivamente naquele domínio.
 
-### `constants`
+### **Constants**
 
-Constantes específicas da feature.
+Responsável por constantes específicas da feature.
 
-Exemplo:
+**Exemplo:**
 
-```ts
+```
 export const MAX_INSTALLMENTS = 12;
 ```
 
-## Exemplo visual da estrutura
+## **3.5.&#x20;**`feature/types`
 
-```text
+Responsável por armazenar as tipagens específicas da feature, como:
+
+- Interfaces.
+- Types.
+- Enums.
+
+## **3.6.&#x20;**`feature/constants`
+
+Responsável por armazenar constantes específicas da feature.
+
+# **4. Exemplo visual da estrutura de uma Feature**
+
+```
 features/
 └── Checkout/
     ├── hooks/
@@ -324,21 +356,23 @@ features/
     └── constants/
 ```
 
-# Observações importantes
+# **5. Shared: componentes e recursos compartilhados**
 
-## Props de componentes do Shared
+O diretório `shared` deve armazenar recursos genéricos que podem ser reutilizados em diferentes partes da aplicação.
+
+## **5.1. Props de componentes do Shared**
 
 Quando quiser reutilizar o tipo de props de um componente do `shared`, **não crie tipos duplicados** em:
 
-```text
+```
 shared/types
 ```
 
 A própria interface de props do componente deve ser exportada.
 
-Exemplo:
+**Exemplo:**
 
-```tsx
+```
 export interface IButtonProps {
   disabled?: boolean;
 }
@@ -346,70 +380,72 @@ export interface IButtonProps {
 
 Depois:
 
-```tsx
+```
 import Button, {
   IButtonProps
 } from "@/shared/Button";
 ```
 
 Isso evita:
-- duplicação
-- inconsistência
-- múltiplas fontes da verdade
+
+- Duplicação.
+- Inconsistência.
+- Múltiplas fontes da verdade.
 
 Também é possível derivar tipos diretamente do componente:
 
-```ts
+```
 type ButtonProps =
   React.ComponentProps<typeof Button>;
 ```
 
 Isso garante que o tipo sempre permaneça sincronizado com o componente real.
 
-## Consumo do Shared
+## **5.2. Regras de dependência do Shared**
 
 O `shared` **nunca deve consumir**:
-- regras de domínio
-- features
-- estados específicos da aplicação
+
+- Regras de domínio.
+- Features.
+- Estados específicos da aplicação.
 
 O fluxo correto é:
 
-```text
+```
 Domínio → consome → shared
 ```
 
 E nunca:
 
-```text
+```
 shared → consome → domínio
 ```
 
-## ❌ Problema comum
+### **Problema comum**
 
-```text
+```
 shared/TabBar
-  └── importa coisas do _app
+ └── importa coisas do _app
 ```
 
 Isso cria:
-- acoplamento
-- dependência circular
-- perda de reutilização
 
-## ✅ Correto
+- Acoplamento.
+- Dependência circular.
+- Perda de reutilização.
 
-O shared deve ser:
-- genérico
-- desacoplado
-- reutilizável
-- independente do domínio da aplicação
+### **Organização correta**
 
-## Regra mental
+O `shared` deve ser:
 
-Você pode pensar assim:
+- Genérico.
+- Desacoplado.
+- Reutilizável.
+- Independente do domínio da aplicação.
 
-```text
+### **Regra mental**
+
+```
 Shared =
 componentes reutilizáveis e agnósticos
 
@@ -417,45 +453,48 @@ Feature =
 regras e contexto de negócio
 ```
 
-# Benefícios gerais dessa arquitetura
+# **6. Benefícios gerais dessa arquitetura**
 
 Essa organização ajuda a:
-- **escalar aplicações grandes**
-- facilitar manutenção
-- melhorar testes
-- **reduzir acoplamento**
-- aumentar reutilização
-- melhorar previsibilidade
-- **organizar responsabilidades**
+
+- **Escalar aplicações grandes.**
+- Facilitar a manutenção.
+- Melhorar os testes.
+- **Reduzir o acoplamento.**
+- Aumentar a reutilização.
+- Melhorar a previsibilidade.
+- **Organizar responsabilidades.**
 
 Além disso, novos desenvolvedores conseguem entender o projeto com muito mais facilidade.
 
-## Exemplo real em um template de código
+# **7. Exemplo real em um template de código**
 
 Um exemplo prático dessa arquitetura pode ser encontrado no repositório abaixo:
 
-- [React Template Project](https://github.com/gensobrinho/react-template-project)
+\- [React Template Project](https://github.com/gensobrinho/react-template-project?utm_source=chatgpt.com)
 
 O projeto utiliza:
-- arquitetura baseada em features
-- separação de camadas
-- React Query
-- organização por domínio
-- hooks customizados
-- services
-- managers
-- componentes reutilizáveis
-- padronização de nomenclaturas
+
+- Arquitetura baseada em features.
+- Separação de camadas.
+- React Query.
+- Organização por domínio.
+- Hooks customizados.
+- Services.
+- Managers.
+- Componentes reutilizáveis.
+- Padronização de nomenclaturas.
 
 A estrutura serve como referência para:
-- aplicações React escaláveis
-- organização de projetos frontend
-- padronização de times
-- manutenção de aplicações grandes
 
-### Exemplo simplificado da estrutura
+- Aplicações React escaláveis.
+- Organização de projetos frontend.
+- Padronização de times.
+- Manutenção de aplicações grandes.
 
-```text
+## **7.1. Exemplo simplificado da estrutura**
+
+```
 src/
 ├── features/
 │   ├── Checkout/
@@ -478,40 +517,40 @@ src/
 └── main.tsx
 ```
 
-### O que essa estrutura ajuda a resolver?
+## **7.2. Problemas que essa estrutura ajuda a resolver**
 
 Em aplicações grandes, é comum surgirem problemas como:
-- arquivos espalhados
-- responsabilidades misturadas
-- dificuldade de manutenção
-- componentes acoplados
-- lógica duplicada
+
+- Arquivos espalhados.
+- Responsabilidades misturadas.
+- Dificuldade de manutenção.
+- Componentes acoplados.
+- Lógica duplicada.
 
 A arquitetura baseada em features ajuda a organizar o projeto em torno do domínio da aplicação, deixando:
-- **responsabilidades mais claras**
-- navegação mais previsível
-- manutenção mais simples
-- reutilização mais natural
 
-# Fontes e referências
+- **Responsabilidades mais claras.**
+- Navegação mais previsível.
+- Manutenção mais simples.
+- Reutilização mais natural.
+
+# **8. Fontes e referências**
 
 Grande parte dessas práticas vem de:
-- arquitetura frontend moderna
-- Domain Driven Design (DDD)
-- Feature-Based Architecture
-- princípios de separação de responsabilidades
-- experiência consolidada da comunidade React
 
-Principais referências:
+- Arquitetura frontend moderna.
+- Domain Driven Design (DDD).
+- Feature-Based Architecture.
+- Princípios de separação de responsabilidades.
+- Experiência consolidada da comunidade React.
 
-- [How to structure a React App in 2025 (SPA, SSR or Native)](https://ramonprata.medium.com/how-to-structure-a-react-app-in-2025-spa-ssr-or-native-10d8de7a245a)
+**Principais referências:**
 
-- [React Docs](https://react.dev)
+- [How to structure a React App in 2025 (SPA, SSR or Native)](https://ramonprata.medium.com/how-to-structure-a-react-app-in-2025-spa-ssr-or-native-10d8de7a245a?utm_source=chatgpt.com)
+- [React Docs](https://react.dev?utm_source=chatgpt.com)
+- [Bulletproof React](https://github.com/alan2207/bulletproof-react?utm_source=chatgpt.com)
+- [Feature-Sliced Design](https://feature-sliced.design?utm_source=chatgpt.com)
+- [Clean Architecture](https://blog.cleancoder.com?utm_source=chatgpt.com)
+- [TypeScript Handbook](https://www.typescriptlang.org/docs/?utm_source=chatgpt.com)
 
-- [Bulletproof React](https://github.com/alan2207/bulletproof-react)
-
-- [Feature-Sliced Design](https://feature-sliced.design)
-
-- [Clean Architecture](https://blog.cleancoder.com)
-
-- [TypeScript Handbook](https://www.typescriptlang.org/docs/)
+```
